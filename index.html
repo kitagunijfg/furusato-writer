@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ふるさと納税 返礼品ライター</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest: #1a3320;
+    --forest-mid: #2a4d32;
+    --forest-light: #3d6b47;
+    --gold: #c9963a;
+    --gold-light: #e8b85a;
+    --cream: #f8f4ed;
+    --paper: #fdfbf7;
+    --ink: #2a2218;
+    --ink-mid: #4a4035;
+    --ink-light: #8a7d6e;
+    --border: #ddd6c8;
+    --red: #c0392b;
+    --green: #27ae60;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--cream);
+    font-family: 'Noto Serif JP', 'Hiragino Mincho ProN', serif;
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--forest);
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+  }
+  .header-inner {
+    max-width: 1100px; margin: 0 auto;
+    padding: 16px 28px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .header-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--gold), #8b6010);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+  }
+  .header-title { color: var(--gold-light); font-size: 18px; font-weight: 700; letter-spacing: 0.08em; }
+  .header-sub { color: rgba(255,255,255,0.4); font-size: 11px; margin-top: 2px; font-family: sans-serif; }
+  .header-badge {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 6px 14px;
+    color: rgba(255,255,255,0.5);
+    font-size: 11px;
+    font-family: sans-serif;
+  }
+
+  .main {
+    max-width: 1100px; margin: 0 auto;
+    padding: 32px 24px;
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* ステップバナー */
+  .steps-banner {
+    background: var(--forest);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 0;
+    align-items: center;
+  }
+  .step-item {
+    display: flex; align-items: center; gap: 8px;
+    flex: 1;
+  }
+  .step-item:not(:last-child)::after {
+    content: '→';
+    color: rgba(255,255,255,0.3);
+    font-size: 14px;
+    margin: 0 6px;
+  }
+  .step-circle {
+    width: 26px; height: 26px; min-width: 26px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; font-family: sans-serif;
+  }
+  .step-circle.active { background: var(--gold); color: #fff; }
+  .step-circle.done { background: var(--green); color: #fff; }
+  .step-circle.inactive { background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.4); }
+  .step-label { font-size: 11px; font-family: sans-serif; color: rgba(255,255,255,0.7); white-space: nowrap; }
+  .step-label.active { color: var(--gold-light); font-weight: 700; }
+
+  .card {
+    background: var(--paper);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+  }
+  .card-header {
+    background: var(--forest);
+    padding: 14px 20px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card-header-title { color: var(--gold-light); font-size: 13px; font-weight: 700; letter-spacing: 0.12em; }
+  .card-body { padding: 22px; }
+
+  .field { margin-bottom: 14px; }
+  .field label {
+    display: block; font-size: 12px; font-weight: 600;
+    color: var(--ink-mid); margin-bottom: 5px; font-family: sans-serif;
+  }
+  .field label .req { color: var(--red); margin-left: 3px; }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; font-family: 'Noto Serif JP', serif;
+    background: #fefefe; color: var(--ink); outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    line-height: 1.6;
+  }
+  .field input:focus, .field textarea:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(201,150,58,0.1);
+  }
+  .field textarea { resize: vertical; }
+  .field.error input, .field.error textarea { border-color: var(--red); background: #fff8f8; }
+  .field-error { color: var(--red); font-size: 11px; margin-top: 3px; font-family: sans-serif; display: none; }
+  .field.error .field-error { display: block; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .btn-generate {
+    width: 100%; padding: 15px;
+    background: linear-gradient(135deg, var(--forest-mid), var(--forest));
+    color: white; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    font-family: 'Noto Serif JP', serif; letter-spacing: 0.08em;
+    transition: all 0.2s;
+    margin-top: 4px;
+  }
+  .btn-generate:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(26,51,32,0.3); }
+  .btn-generate:active { transform: translateY(0); }
+
+  .btn-row { display: flex; gap: 10px; margin-top: 6px; }
+  .btn-reset {
+    padding: 15px 20px; background: transparent;
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--ink-light); cursor: pointer;
+    font-size: 13px; font-family: sans-serif; transition: all 0.2s;
+  }
+  .btn-reset:hover { border-color: var(--ink-light); color: var(--ink-mid); }
+
+  .error-box {
+    background: #fff0f0; border: 1px solid #f5c0c0;
+    border-radius: 8px; padding: 12px 16px;
+    color: var(--red); font-size: 13px; margin-top: 10px;
+    font-family: sans-serif; display: none;
+  }
+
+  .ng-info {
+    background: var(--cream); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 16px; margin-top: 16px;
+  }
+  .ng-title {
+    font-size: 11px; font-weight: 700; color: var(--ink-mid);
+    letter-spacing: 0.1em; margin-bottom: 8px; font-family: sans-serif;
+  }
+  .ng-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ng-tag {
+    background: rgba(192,57,43,0.08); border: 1px solid rgba(192,57,43,0.2);
+    color: #c0392b; font-size: 10px; padding: 2px 8px;
+    border-radius: 20px; font-family: sans-serif;
+  }
+
+  /* 右パネル */
+  .right-panel { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ウェルカム */
+  .welcome {
+    background: var(--paper); border: 1px solid var(--border);
+    border-radius: 14px; padding: 40px 32px; text-align: center;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.06);
+  }
+  .welcome-icon { font-size: 48px; margin-bottom: 14px; }
+  .welcome-title { font-size: 17px; color: var(--forest); font-weight: 700; margin-bottom: 8px; }
+  .welcome-desc { font-size: 13px; color: var(--ink-light); line-height: 1.8; font-family: sans-serif; }
+
+  /* 結果 */
+  .result-card {
+    background: var(--paper);
+    border: 2px solid var(--forest);
+    border-radius: 14px; overflow: hidden;
+    box-shadow: 0 4px 20px rgba(26,51,32,0.12);
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+
+  .result-header {
+    background: var(--forest); padding: 14px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .result-header-title { color: var(--gold-light); font-size: 13px; font-weight: 700; letter-spacing: 0.1em; }
+  .btn-copy-all {
+    padding: 7px 16px; background: var(--gold);
+    color: white; border: none; border-radius: 6px;
+    font-size: 12px; font-weight: 700; cursor: pointer;
+    font-family: sans-serif; transition: all 0.2s;
+  }
+  .btn-copy-all:hover { background: var(--gold-light); }
+  .btn-copy-all.copied { background: var(--green); }
+
+  .result-body { padding: 20px; }
+
+  /* プロンプトテキストエリア */
+  .prompt-box {
+    background: #f4f1ea;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    font-size: 13px;
+    line-height: 1.85;
+    color: var(--ink);
+    white-space: pre-wrap;
+    word-break: break-all;
+    max-height: 420px;
+    overflow-y: auto;
+    font-family: 'Noto Serif JP', serif;
+  }
+
+  /* 次のステップ */
+  .next-steps {
+    margin-top: 16px;
+    background: #eaf3ea;
+    border: 1px solid #b8d4b8;
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .next-steps-title {
+    font-size: 12px; font-weight: 700; color: var(--forest);
+    margin-bottom: 12px; font-family: sans-serif; letter-spacing: 0.05em;
+  }
+  .next-step-row {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 8px;
+  }
+  .next-step-row:last-child { margin-bottom: 0; }
+  .next-step-num {
+    width: 20px; height: 20px; min-width: 20px;
+    background: var(--forest); color: var(--gold-light);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; font-family: sans-serif;
+  }
+  .next-step-text { font-size: 12px; color: var(--ink-mid); line-height: 1.6; font-family: sans-serif; }
+  .next-step-text a { color: var(--forest); font-weight: 700; }
+
+  /* AI導線バナー */
+  .ai-banner {
+    background: linear-gradient(135deg, rgba(201,150,58,0.12), rgba(26,51,32,0.08));
+    border: 1px solid rgba(201,150,58,0.35);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-top: 12px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .ai-banner-icon { font-size: 22px; }
+  .ai-banner-text { font-size: 12px; color: var(--ink-mid); line-height: 1.6; font-family: sans-serif; }
+  .ai-banner-text strong { color: var(--forest); }
+
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    .field-row { grid-template-columns: 1fr; }
+    .steps-banner { flex-wrap: wrap; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-left">
+      <div class="header-icon">🍱</div>
+      <div>
+        <div class="header-title">ふるさと納税 返礼品ライター</div>
+        <div class="header-sub">NGワード自動回避 | 薬機法対応 | プロンプト生成ツール</div>
+      </div>
+    </div>
+    <div class="header-badge">ver 1.0 — Prompt Generator</div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- 左：入力フォーム -->
+  <div>
+    <!-- ステップバナー -->
+    <div class="steps-banner">
+      <div class="step-item">
+        <div class="step-circle active">1</div>
+        <span class="step-label active">情報を入力</span>
+      </div>
+      <div class="step-item">
+        <div class="step-circle inactive">2</div>
+        <span class="step-label">プロンプト生成</span>
+      </div>
+      <div class="step-item">
+        <div class="step-circle inactive">3</div>
+        <span class="step-label">AIに貼り付け</span>
+      </div>
+      <div class="step-item">
+        <div class="step-circle inactive">4</div>
+        <span class="step-label">説明文完成</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span style="font-size:16px">📝</span>
+        <span class="card-header-title">商品情報を入力</span>
+      </div>
+      <div class="card-body">
+
+        <div class="field-row">
+          <div class="field" id="f_municipality">
+            <label>自治体名<span class="req">*</span></label>
+            <input type="text" id="municipality" placeholder="例：北海道ニセコ町">
+            <div class="field-error">必須項目です</div>
+          </div>
+          <div class="field" id="f_provider">
+            <label>事業者名<span class="req">*</span></label>
+            <input type="text" id="provider" placeholder="例：グリーンファームカフェ">
+            <div class="field-error">必須項目です</div>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>商品カテゴリ</label>
+            <select id="category">
+              <option value="">選択してください</option>
+              <option>お米・穀物</option>
+              <option>肉類</option>
+              <option>魚介類</option>
+              <option>野菜・果物</option>
+              <option>加工食品</option>
+              <option>スイーツ・菓子</option>
+              <option>飲料・酒類</option>
+              <option>調味料・乾物</option>
+              <option>乳製品</option>
+              <option>その他</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>公式サイトURL</label>
+            <input type="url" id="site_url" placeholder="https://...（なければ空欄）">
+          </div>
+        </div>
+
+        <div class="field" id="f_product">
+          <label>商品名・内容<span class="req">*</span></label>
+          <textarea id="product" rows="2" placeholder="例：手作りジャム 3種セット（いちご・ブルーベリー・りんご）&#10;※g数・個数は不要です"></textarea>
+          <div class="field-error">必須項目です</div>
+        </div>
+
+        <div class="field">
+          <label>事業者のこだわり</label>
+          <textarea id="provider_commitment" rows="2" placeholder="例：創業30年の老舗、地元素材のみ使用、家族経営など"></textarea>
+        </div>
+
+        <div class="field">
+          <label>商品のこだわり</label>
+          <textarea id="product_commitment" rows="2" placeholder="例：手作り、保存料不使用、昔ながらの製法など"></textarea>
+        </div>
+
+        <div class="field">
+          <label>加えてほしい要素・キーワード</label>
+          <textarea id="extra" rows="2" placeholder="例：ギフト向け、季節感、贈り物として使えるように"></textarea>
+        </div>
+
+        <div id="errorBox" class="error-box"></div>
+
+        <div class="btn-row">
+          <button class="btn-generate" onclick="generatePrompt()">
+            ✦ プロンプトを生成する
+          </button>
+          <button class="btn-reset" onclick="resetForm()">リセット</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- NGワード -->
+    <div class="ng-info">
+      <div class="ng-title">🚫 プロンプトに組み込まれるNGワード（自動回避）</div>
+      <div class="ng-tags">
+        <span class="ng-tag">お得</span><span class="ng-tag">最高</span><span class="ng-tag">最上級</span>
+        <span class="ng-tag">日本一</span><span class="ng-tag">No.1</span><span class="ng-tag">厳選</span>
+        <span class="ng-tag">絶品</span><span class="ng-tag">逸品</span><span class="ng-tag">メガ盛り</span>
+        <span class="ng-tag">効く</span><span class="ng-tag">治る</span><span class="ng-tag">痩せる</span>
+        <span class="ng-tag">ダイエット</span><span class="ng-tag">改善</span><span class="ng-tag">激安</span>
+        <span class="ng-tag">完全</span><span class="ng-tag">永久</span><span class="ng-tag">必ず</span>
+        <span class="ng-tag">他多数...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右：結果パネル -->
+  <div class="right-panel" id="rightPanel">
+    <div class="welcome">
+      <div class="welcome-icon">🌾</div>
+      <div class="welcome-title">左のフォームに入力してください</div>
+      <div class="welcome-desc">
+        ボタンを押すと、NGワード・薬機法ルールをすべて含んだ<br>
+        <strong>AIへの指示文（プロンプト）</strong>が自動生成されます。<br><br>
+        生成されたテキストをコピーして<br>
+        Claude.ai や ChatGPT に貼り付けるだけで<br>
+        説明文が完成します。
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const PROMPT_TEMPLATE = (f) => `あなたはふるさと納税の返礼品説明文を作成するプロライターです。
+以下の商品情報をもとに、下記ルールを厳守して説明文を作成してください。
+
+━━━━━━━━━━━━━━━━━━━━━━
+■ 商品情報
+━━━━━━━━━━━━━━━━━━━━━━
+【自治体名】${f.municipality}
+【事業者名】${f.provider}
+【商品カテゴリ】${f.category || '（未入力）'}
+【公式サイト】${f.site_url || 'なし'}
+【商品名・内容】${f.product}
+【事業者のこだわり】${f.provider_commitment || '（未入力）'}
+【商品のこだわり】${f.product_commitment || '（未入力）'}
+【加えてほしい要素】${f.extra || '（未入力）'}
+
+━━━━━━━━━━━━━━━━━━━━━━
+■ 出力形式（この順番で作成してください）
+━━━━━━━━━━━━━━━━━━━━━━
+1. 【SEOキーワード】100文字程度（市町村名は除く）
+2. 【商品名】100文字以内（末尾に事業者名・自治体名を含む）
+3. 【キャッチコピー】50文字以内
+4. 【商品説明文】500〜600文字
+   ・【小見出し】を使い、2〜3行ごとに空行を入れる
+   ・構成：①商品概要 ②特長・魅力（五感表現＋保存方法）③価値・手軽さ ④生産者・自治体のこだわり
+5. 【事業者説明】100文字前後（事業者・自治体・地域の魅力）
+6. 【注意事項】（※画像はイメージです。を必ず含む）
+
+━━━━━━━━━━━━━━━━━━━━━━
+■ 絶対NGワード（使用禁止）
+━━━━━━━━━━━━━━━━━━━━━━
+お得、コスパ、コストパフォーマンス、ドカ盛り、圧倒的なボリューム、
+おまけ付き、セール、購入、販売、たっぷり、最高、最上級、最高級、
+最適、世界一、東洋一、日本一、業界一、随一、No.1、ナンバーワン、
+無類、比類、王様、強力な、強い、厳選、メガ盛り、逸品、絶品、
+他にない、特選、秘伝、最安、絶対、完全、永久、確実に、必ず、
+痩せる、体重激減、治った、効く、治癒、ダイエット、便秘、効果的、
+治る、激安、最強、希少、幻、魔法、伝説、奇跡、効果絶大、改善、
+整腸、冷え、むくみ、凝り、ストレス、老化、貧血、高血圧、糖尿病、
+視力回復、低カロリー、ノンコレステロール
+
+━━━━━━━━━━━━━━━━━━━━━━
+■ その他のルール
+━━━━━━━━━━━━━━━━━━━━━━
+・g数・個数などの具体的な数値は記載しない
+・市町村名は入れない（都道府県名はOK）
+・出荷時期は入れない
+・薬機法・食品表示法に違反する表現は使わない
+・「職人の手仕事」「素材を活かした」「丁寧に仕上げた」などプロセス重視の表現を使う
+・五感に訴える表現（味・香り・食感）を積極的に活用する
+・茅ヶ崎市の場合「ヶ」は「ケ」にしない
+━━━━━━━━━━━━━━━━━━━━━━`;
+
+function getVal(id) { return (document.getElementById(id)?.value || '').trim(); }
+
+function validate() {
+  let ok = true;
+  ['municipality', 'provider', 'product'].forEach(id => {
+    const wrap = document.getElementById('f_' + id);
+    if (wrap) {
+      if (!getVal(id)) { wrap.classList.add('error'); ok = false; }
+      else wrap.classList.remove('error');
+    }
+  });
+  return ok;
+}
+
+function updateSteps(step) {
+  const circles = document.querySelectorAll('.step-circle');
+  const labels = document.querySelectorAll('.step-label');
+  circles.forEach((c, i) => {
+    c.className = 'step-circle';
+    labels[i].className = 'step-label';
+    if (i < step - 1) { c.classList.add('done'); c.textContent = '✓'; }
+    else if (i === step - 1) { c.classList.add('active'); c.textContent = i + 1; labels[i].classList.add('active'); }
+    else { c.classList.add('inactive'); c.textContent = i + 1; }
+  });
+}
+
+function generatePrompt() {
+  const errorBox = document.getElementById('errorBox');
+  errorBox.style.display = 'none';
+
+  if (!validate()) {
+    errorBox.textContent = '必須項目（*）を入力してください';
+    errorBox.style.display = 'block';
+    return;
+  }
+
+  const f = {
+    municipality: getVal('municipality'),
+    provider: getVal('provider'),
+    category: getVal('category'),
+    site_url: getVal('site_url'),
+    product: getVal('product'),
+    provider_commitment: getVal('provider_commitment'),
+    product_commitment: getVal('product_commitment'),
+    extra: getVal('extra'),
+  };
+
+  const promptText = PROMPT_TEMPLATE(f);
+  updateSteps(2);
+
+  document.getElementById('rightPanel').innerHTML = `
+    <div class="result-card">
+      <div class="result-header">
+        <span class="result-header-title">✦ 生成されたプロンプト</span>
+        <button class="btn-copy-all" id="btnCopyAll" onclick="copyPrompt(this, ${JSON.stringify(promptText)})">
+          📋 コピーする
+        </button>
+      </div>
+      <div class="result-body">
+        <div class="prompt-box">${escapeHtml(promptText)}</div>
+
+        <div class="next-steps">
+          <div class="next-steps-title">📌 次のステップ</div>
+          <div class="next-step-row">
+            <div class="next-step-num">1</div>
+            <div class="next-step-text">上の「コピーする」ボタンを押す</div>
+          </div>
+          <div class="next-step-row">
+            <div class="next-step-num">2</div>
+            <div class="next-step-text">
+              <a href="https://claude.ai" target="_blank">Claude.ai</a> または
+              <a href="https://chat.openai.com" target="_blank">ChatGPT</a> を開く
+            </div>
+          </div>
+          <div class="next-step-row">
+            <div class="next-step-num">3</div>
+            <div class="next-step-text">チャット欄に貼り付けて送信 → 説明文が完成！</div>
+          </div>
+        </div>
+
+        <div class="ai-banner">
+          <div class="ai-banner-icon">💡</div>
+          <div class="ai-banner-text">
+            <strong>自動生成にアップグレードすると、</strong>このコピー＆貼り付け作業が不要になります。<br>
+            1件あたり約2〜3円のAPI利用料で、ボタン1つで説明文が完成します。
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function copyPrompt(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓ コピー完了！';
+    btn.classList.add('copied');
+    updateSteps(3);
+    setTimeout(() => {
+      btn.textContent = '📋 コピーする';
+      btn.classList.remove('copied');
+    }, 3000);
+  });
+}
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function resetForm() {
+  ['municipality','provider','category','site_url','product','provider_commitment','product_commitment','extra']
+    .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ['municipality','provider','product'].forEach(id => {
+    const w = document.getElementById('f_' + id);
+    if (w) w.classList.remove('error');
+  });
+  document.getElementById('errorBox').style.display = 'none';
+  updateSteps(1);
+  document.getElementById('rightPanel').innerHTML = `
+    <div class="welcome">
+      <div class="welcome-icon">🌾</div>
+      <div class="welcome-title">左のフォームに入力してください</div>
+      <div class="welcome-desc">
+        ボタンを押すと、NGワード・薬機法ルールをすべて含んだ<br>
+        <strong>AIへの指示文（プロンプト）</strong>が自動生成されます。<br><br>
+        生成されたテキストをコピーして<br>
+        Claude.ai や ChatGPT に貼り付けるだけで<br>
+        説明文が完成します。
+      </div>
+    </div>`;
+}
+</script>
+</body>
+</html>
